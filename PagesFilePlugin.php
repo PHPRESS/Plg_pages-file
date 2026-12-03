@@ -4,13 +4,14 @@ declare(strict_types=1);
 /**
  * 固定ページ（ファイル保存）プラグインの本体
  *
- * 閲覧側   GET /fpage/{slug}          固定ページを表示（見られるロールをページごとに選べる。非公開のページは編集者以上だけ）
+ * 閲覧側   GET /fpage/{slug}          固定ページを表示（見られるロールをページごとに選べる。非公開のページは管理者だけ）
  *          GET /{slug}                「直下の URL」をオンにしたとき（/fpage/{slug} はこちらへ転送）
  *          GET /                      サイト設定でトップページに選んだとき（そのページの URL は / へ転送）
  * 管理画面 /admin/plugin/pages-file   一覧（?action=new で新規、?id={id} で編集。POST で保存・削除・ファイルの登録）
  *
  * 本文は PageFileStore（{dir}/{slug}.html）、それ以外の項目は DB（plg_pages_file_pages）。
  * 表示のたびにファイルを読むので、サーバー上でファイルを直接書き換えてもすぐ反映される。
+ * 本文は整形もサニタイズもせず、ファイルの HTML をそのまま出力する（そのため管理画面は管理者だけが使える）。
  */
 final class PagesFilePlugin
 {
@@ -19,8 +20,11 @@ final class PagesFilePlugin
     /** 閲覧側の URL の接頭辞（pages プラグインの /page/ とぶつからないように別の名前） */
     public const PREFIX = '/fpage/';
 
-    /** 管理画面を使えるロール（非公開のページもこのロール以上なら見られる） */
-    private const ROLE = 'editor';
+    /**
+     * 管理画面を使えるロール（非公開のページもこのロールなら見られる）。
+     * 本文をサニタイズせずにそのまま出すので、任意の HTML（<script> など）を書けるのと同じ。そのため管理者だけにする
+     */
+    private const ROLE = 'admin';
 
     /** 表示するロールの選択肢（値は PluginApi のアクセス権と同じ） */
     public const VIEW_ROLES = [
@@ -213,7 +217,7 @@ final class PagesFilePlugin
             exit;
         }
         $canEdit = Auth::atLeast(self::ROLE);
-        // 非公開のページは編集者以上だけ（それ以外の人には 404）。公開中で表示するロールに足りない人には 403
+        // 非公開のページは管理者だけ（それ以外の人には 404）。公開中で表示するロールに足りない人には 403
         $need = (int) $page['is_published'] ? self::viewRole($page) : self::ROLE;
         if (!$canEdit && !$this->api->can($need)) {
             abort((int) $page['is_published'] ? 403 : 404);
@@ -233,7 +237,7 @@ final class PagesFilePlugin
         }
         $this->api->view('page', [
             'page'      => $page,
-            'html'      => Html::render((string) $content),   // ファイルを直接書き換えた場合も、表示のたびにサニタイズする
+            'html'      => (string) $content,   // パースもサニタイズもせず、ファイルの HTML をそのまま出す
             'canEdit'   => $canEdit,
             'isHome'    => $asFront,
             'fileError' => $canEdit ? $fileError : '',

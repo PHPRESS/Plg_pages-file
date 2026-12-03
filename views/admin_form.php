@@ -1,7 +1,8 @@
 <?php
 /**
  * エディター部分（data-editor・data-post-form）は本体の記事の編集画面と同じ作りなので、
- * 本体の admin.js がそのまま動く（メディアの挿入・ギャラリー・プレビュー・未保存の警告・Ctrl+S）。
+ * 本体の admin.js がそのまま動く（メディアの挿入・ギャラリー・未保存の警告・Ctrl+S）。
+ * 本体のプレビューは記事と同じ整形・サニタイズをするので、実際の表示と違う。そのためプレビューのタブは置かない。
  *
  * @var PluginApi $api
  * @var array $page
@@ -50,21 +51,17 @@ $isNew = empty($page['id']);
             ギャラリー
           </button>
         </div>
-        <div class="editor__tabs" role="tablist">
-          <button type="button" class="editor__tab is-active" role="tab" aria-selected="true" data-editor-tab="code">コード</button>
-          <button type="button" class="editor__tab" role="tab" aria-selected="false" data-editor-tab="preview">プレビュー</button>
-        </div>
       </div>
       <div class="qt-toolbar" data-quicktags aria-label="タグの挿入"></div>
       <label class="visually-hidden" for="content">本文</label>
       <textarea class="editor__textarea" id="content" name="content" rows="22" spellcheck="false"
-                placeholder="本文を入力（HTML タグが使えます。空行で段落、改行はそのまま改行になります）"><?= e($page['content']) ?></textarea>
-      <div class="editor__preview entry-content" data-editor-preview hidden></div>
+                placeholder="本文の HTML を入力（そのまま出力します）"><?= e($page['content']) ?></textarea>
     </div>
     <p class="form-help">
       <?php $validSlug = preg_match(PagesFilePlugin::SLUG_PATTERN, (string) $page['slug']) === 1; ?>
       本文は <code><?= e($validSlug ? PagesFilePlugin::files()->displayPath((string) $page['slug']) : PagesFilePlugin::files()->displayPath() . '{スラッグ}.html') ?></code> に保存します（サーバー上で直接編集もできます）。
-      本文の書き方は記事と同じです。空行で段落が分かれ、改行はそのまま改行になります。YouTube の URL を 1 行だけで書くと動画が埋め込まれます。
+      本文は <strong>整形もサニタイズもせず、書いた HTML のまま</strong> 出力します（空行で段落にする、YouTube の URL を埋め込むといった記事の変換はしません）。
+      本体の Content-Security-Policy により、インラインの <code>&lt;script&gt;</code>・<code>style</code> 属性・外部のスクリプトはブラウザーで動きません。
     </p>
   </div>
 
@@ -81,7 +78,7 @@ $isNew = empty($page['id']);
         </p>
       <?php endif; ?>
       <label class="check"><input type="checkbox" name="is_published" value="1"<?= (int) $page['is_published'] ? ' checked' : '' ?>> 公開する</label>
-      <p class="form-help">非公開のページは、編集者以上の人だけが表示できます（下書きに使えます）。</p>
+      <p class="form-help">非公開のページは、管理者だけが表示できます（下書きに使えます）。</p>
       <div class="form-row">
         <label class="form-label" for="view_role">表示するロール</label>
         <select class="form-control" id="view_role" name="view_role">

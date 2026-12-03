@@ -2,9 +2,9 @@
 /**
  * @var PluginApi $api
  * @var array $page
- * @var string $html  Html::render() 済み（サニタイズ済み）の本文
+ * @var string $html  本文ファイルの HTML（そのまま。サニタイズしていない）
  * @var bool $canEdit
- * @var string $fileError  本文のファイルを読めなかったときの説明（編集者以上にだけ渡す）
+ * @var string $fileError  本文のファイルを読めなかったときの説明（管理者にだけ渡す）
  */
 ?>
 <div class="layout">
@@ -15,7 +15,7 @@
       <?php if (!(int) $page['is_published'] || $canEdit || $fileError !== ''): ?>
         <header class="entry__header">
           <?php if (!(int) $page['is_published']): ?>
-            <p class="alert alert--info">このページは非公開です（編集者以上の人だけに表示されています）。</p>
+            <p class="alert alert--info">このページは非公開です（管理者だけに表示されています）。</p>
           <?php endif; ?>
           <?php if ($fileError !== ''): ?>
             <p class="alert alert--error"><?= e($fileError) ?></p>
